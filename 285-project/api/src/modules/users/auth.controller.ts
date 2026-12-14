@@ -1,7 +1,8 @@
 import { Context, Hono, type Next, type TypedResponse } from "hono";
+import { env } from "hono/adapter";
 import type { UsersRepository } from "./users.repository";
 import type {
-  ApplicationEnvironment,
+  ApplicationEnviroment,
   ApplicationResult,
 } from "../application.types";
 import {
@@ -12,14 +13,18 @@ import {
   type UserTokenType,
   type UserType,
 } from "./users.types";
-import { ApplicationValidator } from "../application.validator";
-import { env } from "hono/adapter";
 import { createJWT } from "../../utils/jwt";
 import { verify } from "hono/jwt";
+import { ApplicationValidator } from "../application.validator";
 
 export class AuthController {
-  constructor(private readonly repository: UsersRepository) { }
+  private readonly repository: UsersRepository;
 
+  constructor(repository: UsersRepository) {
+    this.repository = repository;
+  }
+
+  // https://gitverse.ru/n.sitnik/students
   public routes(): Hono {
     return new Hono()
       .post(
@@ -37,7 +42,7 @@ export class AuthController {
 
   public async register(
     c: Context<
-      ApplicationEnvironment,
+      ApplicationEnviroment,
       "/register",
       {
         out: {
@@ -46,24 +51,23 @@ export class AuthController {
       }
     >,
   ): Promise<TypedResponse<ApplicationResult<UserTokenType>>> {
-    const { JWT_SECRET } = env<ApplicationEnvironment['Bindings']>(c);
+    const { JWT_SECRET } = env<ApplicationEnviroment["Bindings"]>(c);
     const { title, email, password } = c.req.valid("json");
     const hash = await Bun.password.hash(password);
 
     if (this.repository.findByEmail(email)) {
-      return c.json({ success: false, error: "Аккаунт уже существует" }, 409);
+      return c.json({ success: false, error: "Account already exists" }, 409);
     }
 
     const user = this.repository.create(title, email, hash);
     const token = await createJWT(JWT_SECRET, String(user?.id));
 
     return c.json({ success: true, data: { token } });
-
   }
 
   public async auth(
     c: Context<
-      ApplicationEnvironment,
+      ApplicationEnviroment,
       "/auth",
       {
         out: {
@@ -72,7 +76,7 @@ export class AuthController {
       }
     >,
   ): Promise<TypedResponse<ApplicationResult<UserTokenType>>> {
-    const { JWT_SECRET } = env<ApplicationEnvironment["Bindings"]>(c);
+    const { JWT_SECRET } = env<ApplicationEnviroment["Bindings"]>(c);
     const { email, password } = c.req.valid("json");
     const user = this.repository.findByEmail(email);
 
@@ -80,20 +84,20 @@ export class AuthController {
       return c.json({ success: false, error: "Bad authentication" }, 401);
     }
 
-    const token: string = await createJWT(JWT_SECRET, String(user?.id));
+    const token = await createJWT(JWT_SECRET, String(user?.id));
 
     return c.json({ success: true, data: { token } });
   }
 
   public async me(
-    c: Context<ApplicationEnvironment>,
+    c: Context<ApplicationEnviroment>,
   ): Promise<TypedResponse<ApplicationResult<UserType>>> {
     return c.json({ success: true, data: c.get("user") });
   }
 
-  public async validate(c: Context<ApplicationEnvironment>, next: Next) {
-    const path: string = c.req.path;
-    const header: string[] = (c.req.header("Authorization") ?? "").split(" ");
+  public async validate(c: Context<ApplicationEnviroment>, next: Next) {
+    const path = c.req.path;
+    const header = (c.req.header("Authorization") ?? "").split(" ");
 
     if (path.startsWith("/auth/register") || path.startsWith("/auth/auth")) {
       await next();
@@ -104,7 +108,7 @@ export class AuthController {
       return c.json({ success: false, error: "BAD AUTH" }, 401);
     }
 
-    const { JWT_SECRET } = env<ApplicationEnvironment["Bindings"]>(c);
+    const { JWT_SECRET } = env<ApplicationEnviroment["Bindings"]>(c);
     let userId: number;
 
     try {

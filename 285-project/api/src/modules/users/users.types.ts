@@ -2,12 +2,12 @@ import z from "zod";
 
 export const userSchema = z.object({
   id: z.number(),
-  title: z.string(),
+  title: z.string().min(2),
   email: z.email(),
   password: z.string(),
 });
 
-export const userRegisterSchema = userSchema.omit({ id: true });
+export const userRegisterSchema = userSchema.omit({ id: true});
 export const userAuthSchema = userSchema.pick({ email: true, password: true });
 export const userTokenSchema = z.object({ token: z.string() });
 

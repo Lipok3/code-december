@@ -1,11 +1,13 @@
 import { ApplicationModule } from "./modules/application.module";
 
-// CHANGED
 const application = new ApplicationModule().init().start();
 
 export default {
     fetch: application.fetch,
-    port: 8082
+    port: 8082,
 };
 
-// https://github.com/WhyWeLive/students
+// npm i -g bun
+// bun i
+// bun dev
+// https://gitverse.ru/n.sitnik/code-december

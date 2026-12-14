@@ -1,4 +1,4 @@
-import {sign} from 'hono/jwt';
+import { sign } from "hono/jwt";
 
 export const createJWT = async (secret: string, sub: string): Promise<string> => {
     const now = Math.floor(Date.now() / 1000);
@@ -8,5 +8,5 @@ export const createJWT = async (secret: string, sub: string): Promise<string> =>
         iat: now,
         exp: now + 30 * 60,
         jti: crypto.randomUUID(),
-    }, secret, "HS256");
+    }, secret, "HS256")
 }
